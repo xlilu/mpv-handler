@@ -9,7 +9,8 @@ using terms from application "/System/Library/ScriptingAdditions/StandardAdditio
             if configHome is not "" then set commandText to "/usr/bin/env " & quoted form of ("XDG_CONFIG_HOME=" & configHome) & " " & commandText
             tell application "/System/Applications/Utilities/Terminal.app"
                 launch
-                do script ("/usr/bin/printf '\\033[2J\\033[3J\\033[H'; exec " & commandText)
+                -- Leading space avoids shell history when the shell ignores it.
+                do script (" /usr/bin/printf '\\033[2J\\033[3J\\033[H'; exec " & commandText)
                 activate
             end tell
         else
