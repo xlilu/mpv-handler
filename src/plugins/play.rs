@@ -122,6 +122,12 @@ pub fn exec(proto: &Protocol, config: &Config) -> Result<(), Error> {
         }
     }
 
+    // Let mpv find yt-dlp from Homebrew on macOS
+    #[cfg(target_os = "macos")]
+    if let Some(path) = crate::config::search_path() {
+        command.env("PATH", path);
+    }
+
     // Set HTTP(S) proxy environment variables
     if let Some(proxy) = &config.proxy {
         command.env("http_proxy", proxy);

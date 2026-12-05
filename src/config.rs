@@ -1,5 +1,6 @@
 use crate::error::Error;
 use serde::Deserialize;
+use std::ffi::OsString;
 use std::path::PathBuf;
 
 /// Config of mpv-handler
@@ -43,16 +44,14 @@ impl Config {
 
 /// Returns config directory path of mpv-handler
 pub fn get_config_dir() -> Option<PathBuf> {
+    // Linux and macOS config directory location: $XDG_CONFIG_HOME/mpv-handler/
+    // Falls back to ~/.config/mpv-handler/ (same as `dirs::config_dir()` on Linux)
     #[cfg(unix)]
     {
-        // Use the Linux XDG layout on macOS as well.
-        #[cfg(target_os = "macos")]
         let base = std::env::var_os("XDG_CONFIG_HOME")
             .map(PathBuf::from)
             .filter(|path| path.is_absolute())
             .or_else(|| dirs::home_dir().map(|home| home.join(".config")));
-        #[cfg(not(target_os = "macos"))]
-        let base = dirs::config_dir();
 
         if let Some(path) = base {
             return Some(path.join("mpv-handler"));
@@ -80,6 +79,26 @@ pub fn default_mpv() -> Result<String, Error> {
     return realpath("mpv.com");
 }
 
+/// Returns the `PATH` used to look up binaries
+///
+/// Apps launched by LaunchServices don't inherit the shell's `PATH` on macOS,
+/// so append the default Homebrew binary directories.
+pub fn search_path() -> Option<OsString> {
+    let path = std::env::var_os("PATH");
+
+    #[cfg(target_os = "macos")]
+    let path = {
+        let mut path = path.unwrap_or_default();
+        if !path.is_empty() {
+            path.push(":");
+        }
+        path.push("/opt/homebrew/bin:/usr/local/bin");
+        Some(path)
+    };
+
+    path
+}
+
 /// The defalut value of `Config`
 fn default_config() -> Config {
     Config {
@@ -103,7 +122,7 @@ fn realpath<T: AsRef<std::ffi::OsStr>>(path: T) -> Result<String, Error> {
             }
         }
 
-        if let Some(paths) = std::env::var_os("PATH") {
+        if let Some(paths) = search_path() {
             for mut p in std::env::split_paths(&paths) {
                 p.push(&path);
                 if let Ok(rp) = p.canonicalize() {
