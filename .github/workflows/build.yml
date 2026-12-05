@@ -117,6 +117,7 @@ jobs:
           sha512sum mpv-handler-*.zip > sha512sum
 
       - name: Publish
+        if: github.ref_type == 'tag'
         uses: ncipollo/release-action@v1
         with:
           artifacts: "mpv-handler-*.zip,sha512sum"
